@@ -1,0 +1,118 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Wishing Bouquet</title>
+<meta name="claude:search" content="An interactive New Year 2027 website. Write twelve wishes, watch each bloom into a flower, arrange them into a bouquet and save it as an image or poster.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8F5EF;--card:#FFFDF9;--ink:#343331;--accent:#814D59;--line:#A8B5A0;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#242322;--card:#302e2c;--ink:#F8F5EF;--accent:#D9A6A7;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#242322;--card:#302e2c;--ink:#F8F5EF;--accent:#D9A6A7;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Karla,sans-serif}
+main{max-width:980px;margin:auto;padding:28px 18px;text-align:center}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;color:var(--accent);margin:.2em 0;line-height:1.1}h1{font-size:clamp(2.6rem,9vw,5rem)}h2{font-size:2.2rem}
+p{max-width:52ch;margin:.7em auto}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:40px;padding:9px 20px;cursor:pointer;margin:4px}button:hover{border-color:var(--accent)}
+button.go{background:#814D59;border-color:#814D59;color:#FFFDF9}button:disabled{opacity:.4;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:18px 0}
+.grid button{border-radius:14px;margin:0;padding:10px;background:var(--card);line-height:1.3}.grid svg{width:100%;background:#FFFDF9;border-radius:10px}
+.sel{outline:2px solid var(--accent)}
+textarea{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.art{display:block;width:100%;max-width:620px;margin:14px auto;background:#F8F5EF;border-radius:6px}
+.one{max-width:420px}#stage{touch-action:none}#stage .f{cursor:grab}
+.dots button{width:36px;height:36px;padding:0;margin:2px;font-size:13px}.dots .done{background:#A8B5A0;color:#343331}
+.sw{width:30px;height:30px;padding:0;vertical-align:middle}
+.stem{stroke-dasharray:400;animation:draw 1.4s both}.leaf{animation:fade .6s 1s both}.petal{animation:bloom 1s calc(1.4s + var(--i)*.09s) both}.words{animation:fade 1s calc(2.4s + var(--i)*.09s) both}
+.sway{transform-origin:50% 90%;animation:sway 7s ease-in-out infinite}
+@keyframes draw{from{stroke-dashoffset:400}}@keyframes fade{from{opacity:0}}@keyframes bloom{from{opacity:0;scale:.1}}@keyframes sway{50%{rotate:1.5deg}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main id="app"></main><script>
+const S=[['Tulip','New beginnings',5,100,62,'cup','#D9A6A7'],['Daisy','Simple happiness',14,100,30,'round','#FFFDF9'],['Cosmos','Peace and balance',8,100,64,'notch','#E6BCC8'],['Sunflower','Hope and optimism',15,108,32,'point','#E8D69A'],['Lavender','Calmness',9,82,24,'spike','#B9AED0'],['Rose','Love and affection',6,96,84,'round','#C98289'],['Lily','Purity and renewal',6,112,48,'point','#F3D9CE'],['Forget-me-not','Memories',5,90,76,'round','#AFC3DA'],['Carnation','Admiration',9,94,54,'frill','#E4A9A0'],['Peony','Good fortune',8,100,70,'frill','#EFC5C9'],['Baby’s Breath','Endless possibilities',7,88,36,'spray','#FFFDF9'],['Camellia','Appreciation',7,94,72,'notch','#B96A74']];
+const COL=['#D9A6A7','#E8D69A','#FFFDF9','#B9AED0','#AFC3DA','#B96A74'],PAPER=['#E9DCC9','#D9A6A7','#A8B5A0','#814D59','#FFFDF9'];
+let st={f:[],i:0,sp:0,col:S[0][6],paper:PAPER[0],rib:'#814D59',msg:'',clear:false},uid=0,pick=0;
+try{Object.assign(st,JSON.parse(localStorage.getItem('wb'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('wb',JSON.stringify(st))}catch(e){}};
+const app=document.getElementById('app'),$=s=>app.querySelector(s),all=s=>app.querySelectorAll(s);
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+function petal(L,W,t){const w=W/2;
+if(t=='point'||t=='spike')return`M0 0C${-w} ${-L*.3} ${-w} ${-L*.7} 0 ${-L}C${w} ${-L*.7} ${w} ${-L*.3} 0 0`;
+let top=`Q${-w/2} ${-L*1.08} 0 ${-L}Q${w/2} ${-L*1.08} ${w*.8} ${-L*.88}`;
+if(t=='notch')top=`L${-w*.3} ${-L}L0 ${-L*.9}L${w*.3} ${-L}L${w*.8} ${-L*.88}`;
+if(t=='frill')top=`L${-w*.5} ${-L}L${-w*.25} ${-L*.9}L0 ${-L*1.02}L${w*.25} ${-L*.9}L${w*.5} ${-L}L${w*.8} ${-L*.88}`;
+if(t=='cup')top=`Q${-w/3} ${-L*.8} 0 ${-L*1.05}Q${w/3} ${-L*.8} ${w*.8} ${-L*.88}`;
+return`M0 0C${-w} ${-L*.2} ${-w*1.2} ${-L*.65} ${-w*.8} ${-L*.88}${top}C${w*1.2} ${-L*.65} ${w} ${-L*.2} 0 0`}
+
+function head(sp,col,wish){const[,,n,L,W,t]=S[sp],id='p'+(uid++);let o='',words='';
+const text=esc((wish+' • ').repeat(8));
+const one=(tf,l,w,i,write)=>{const d=petal(l,w,t),k=id+'_'+i;
+o+=`<g transform="${tf}"><path class="petal" style="--i:${i};transform-origin:0 0" d="${d}" fill="${col}" fill-opacity=".85" stroke="#814D59" stroke-width=".8"/>`;
+o+='</g>'};
+if(t=='cup'){[-42,42,-21,21,0].forEach((a,i)=>one(`translate(0 45) rotate(${a})`,L*1.25,W,i,1))}
+else if(t=='spike'){for(let i=0;i<n;i++){let s=i%2?1:-1;one(`translate(0 ${70-i*18}) rotate(${i==n-1?0:s*55})`,L*.72,W*1.3,i,1)}}
+else if(t=='spray'){[[0,-55],[-58,-15],[55,-20],[-30,45],[38,40]].forEach(([x,y],j)=>{for(let i=0;i<n;i++)one(`translate(${x} ${y}) rotate(${i*360/n+j*13})`,42,24,i+j*n,i%3==0)})}
+else{for(let i=0;i<n;i++)one(`rotate(${i*360/n})`,L,W,i,1);
+if(W>50)for(let i=0;i<n;i++)one(`rotate(${(i+.5)*360/n})`,L*.55,W*.65,i+n,0);
+o+=`<circle r="${sp==3?30:13}" fill="${sp==3?'#6d4a37':'#E8D69A'}" stroke="#814D59"/>`}
+return o}
+
+const leaf=(x,y,a)=>`<path class="leaf" transform="translate(${x} ${y}) rotate(${a})" d="M0 0Q25-30 70 0Q30 24 0 0" fill="#A8B5A0"/>`;
+const single=(sp,col,wish)=>`<svg class="art one" viewBox="-130 -140 260 380"><path class="stem" d="M0 20Q-18 120 0 235" fill="none" stroke="#7f9178" stroke-width="4"/>${leaf(-7,150,-35)}${leaf(-6,185,-150)}${head(sp,col,wish)}</svg>`;
+
+const HOME=[[500,190],[350,220],[655,215],[225,325],[430,330],[585,325],[780,330],[300,455],[500,465],[705,450],[395,570],[610,570]];
+const arrange=()=>st.f.forEach((f,i)=>Object.assign(f,{x:HOME[i][0],y:HOME[i][1],r:Math.round((HOME[i][0]-500)/14),s:.85}));
+const stem=f=>`M${f.x} ${f.y}Q${(f.x+500)/2} ${(f.y+800)/2+60} 500 800`;
+const tf=f=>`translate(${f.x} ${f.y}) rotate(${f.r}) scale(${f.s})`;
+function bouquet(plain){const fl=st.f;
+let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="2000" height="2000" class="art" id="stage">${plain?'':'<rect width="1000" height="1000" fill="#F8F5EF"/>'}<path d="M110 360L500 960L890 360Q500 620 110 360" fill="${st.paper}" opacity=".55"/>`;
+fl.forEach((f,i)=>o+=`<path id="s${i}" d="${stem(f)}" fill="none" stroke="#7f9178" stroke-width="5"/>`);
+o+=leaf(440,720,-160)+leaf(560,720,-20)+leaf(230,450,-140)+leaf(775,450,-40);
+fl.forEach((f,i)=>o+=`<g class="f" data-i="${i}" transform="${tf(f)}">${head(f.sp,f.col,f.wish)}</g>`);
+o+=`<path d="M250 575Q380 700 500 800Q620 700 750 575L545 945Q500 975 455 945Z" fill="${st.paper}" stroke="#814D59"/><g fill="none" stroke="${st.rib}" stroke-width="14" stroke-linecap="round"><path d="M430 800Q500 820 570 800M500 812C410 750 390 870 500 812C610 750 610 870 500 812M495 815Q470 900 420 940M505 815Q540 900 590 935"/></g>`;
+if(st.msg&&!plain)o+=`<g transform="translate(775 850) rotate(-6)" font-family="Georgia,serif" text-anchor="middle" fill="#343331"><rect x="-150" y="-50" width="300" height="100" fill="#FFFDF9" stroke="#814D59"/>${(st.msg.match(/.{1,28}(\s|$)|.{1,28}/g)||[]).map((l,i)=>`<text y="${i*24-10}" font-size="19">${esc(l)}</text>`).join('')}</g>`;
+return o+'</svg>'}
+
+function go(p){st.p=p;save();scrollTo(0,0);
+const n=st.f.filter(Boolean).length,dots=()=>`<div class="dots">${[...Array(12)].map((_,i)=>`<button data-d="${i}" aria-label="Wish ${i+1}" class="${st.f[i]?'done':''} ${i==st.i?'sel':''}">${i+1}</button>`).join('')}</div>`;
+const on=(s,fn)=>all(s).forEach(e=>e.onclick=()=>fn(e));
+if(p=='welcome'){app.innerHTML=`<h1>The Wishing Bouquet</h1><p><i>12 wishes. 12 flowers. 1 new beginning.</i></p><div class="sway">${single(2,'#E6BCC8','a year that blooms')}</div><p>Every new year brings a thousand possibilities. Take a moment for the things you wish for, the things you hope to become, and the little moments you want to experience.</p><p>Choose twelve flowers. Give each one a wish. Let them bloom into something beautiful.</p><button class="go">${n?'Continue my bouquet':'Create my bouquet'}</button>`;on('.go',()=>go(n==12?'build':'choose'))}
+if(p=='choose'){app.innerHTML=`<h2>Choose flower ${st.i+1} of 12</h2>${dots()}<div class="grid">${S.map((s,i)=>`<button data-s="${i}" class="${i==st.sp?'sel':''}"><svg viewBox="-125 -125 250 250">${head(i,s[6],'')}</svg><b>${s[0]}</b><br><small>${s[1]}</small></button>`).join('')}</div><p>Colour ${COL.concat(S[st.sp][6]).filter((c,i,a)=>a.indexOf(c)==i).map(c=>`<button class="sw ${c==st.col?'sel':''}" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</p><button class="go" id="n">Write my wish</button>${n==12?'<button id="b">Back to bouquet</button>':''}`;
+on('[data-s]',e=>{st.sp=+e.dataset.s;st.col=S[st.sp][6];const y=scrollY;go(p);scrollTo(0,y)});on('[data-c]',e=>{st.col=e.dataset.c;const y=scrollY;go(p);scrollTo(0,y)});on('#n',()=>go('wish'));on('#b',()=>go('build'))}
+if(p=='wish'){const old=st.f[st.i];app.innerHTML=`<h2>Make a wish</h2><p>${st.i+1}/12 · ${S[st.sp][0]}, for ${S[st.sp][1].toLowerCase()}</p><svg class="art one" style="max-width:220px" viewBox="-125 -125 250 250">${head(st.sp,st.col,'')}</svg><textarea id="w" rows="2" maxlength="60" aria-label="Your wish" placeholder="I hope to find happiness."></textarea><p id="c"></p><button id="b">Change flower</button><button class="go" id="g">Grow my flower</button>`;
+const w=$('#w'),up=()=>{$('#c').textContent=w.value.length+'/60';$('#g').disabled=!w.value.trim()};w.value=old?old.wish:'';w.oninput=up;up();on('#b',()=>go('choose'));
+on('#g',()=>{st.f[st.i]={id:st.i+1,x:500,y:400,r:0,s:.85,...old,sp:st.sp,col:st.col,wish:w.value.trim()};if(!old&&st.f.filter(Boolean).length==12)arrange();go('bloom')})}
+if(p=='bloom'){const f=st.f[st.i];app.innerHTML=`<h2>Watch it bloom</h2>${single(f.sp,f.col,f.wish)}<p><i>“${esc(f.wish)}”</i></p>${dots()}<button id="e">Edit this wish</button><button class="go" id="n">${n==12?'Build my bouquet':'Next flower'}</button>`;
+on('#e',()=>go('wish'));on('#n',()=>{if(n==12)return go('build');st.i=[...Array(12).keys()].find(i=>!st.f[i]);go('choose')})}
+if(p=='bloom'||p=='choose')on('[data-d]',e=>{st.i=+e.dataset.d;const f=st.f[st.i];if(f){st.sp=f.sp;st.col=f.col}go(f?'bloom':'choose')});
+if(p=='build'){pick=Math.min(pick,11);const sw=(k)=>PAPER.map(c=>`<button class="sw ${st[k]==c?'sel':''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${k} ${c}"></button>`).join('');
+app.innerHTML=`<h2>Build your bouquet</h2><p>Tap a flower, then drag, turn or resize it.</p>${bouquet()}<p>Turn <input type="range" id="r" min="-180" max="180"> Size <input type="range" id="z" min="0.4" max="1.4" step="0.05"></p><button id="e">Edit selected wish</button><button id="a">Auto arrange</button><p>Paper ${sw('paper')}</p><p>Ribbon ${sw('rib')}</p><textarea id="m" rows="2" maxlength="56" aria-label="Card message" placeholder="A message for your bouquet card"></textarea><br><button class="go" id="n">Finish my bouquet</button>`;
+const svg=$('#stage'),r=$('#r'),z=$('#z'),el=()=>svg.querySelector(`[data-i="${pick}"]`);
+const paint=()=>{const f=st.f[pick];el().setAttribute('transform',tf(f));svg.querySelector('#s'+pick).setAttribute('d',stem(f));save()};
+const sync=()=>{r.value=st.f[pick].r;z.value=st.f[pick].s};sync();$('#m').value=st.msg;
+let drag=false;const pt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let off;
+svg.onpointerdown=e=>{const g=e.target.closest('.f');if(!g)return;pick=+g.dataset.i;sync();const q=pt(e),f=st.f[pick];off=[f.x-q.x,f.y-q.y];drag=true;svg.setPointerCapture(e.pointerId)};
+svg.onpointermove=e=>{if(!drag)return;const q=pt(e),c=v=>Math.round(Math.max(80,Math.min(920,v)));Object.assign(st.f[pick],{x:c(q.x+off[0]),y:c(q.y+off[1])});paint()};
+svg.onpointerup=svg.onpointercancel=()=>drag=false;
+r.oninput=()=>{st.f[pick].r=+r.value;paint()};z.oninput=()=>{st.f[pick].s=+z.value;paint()};
+const re=()=>{const y=scrollY;go('build');scrollTo(0,y)};
+on('#a',()=>{arrange();re()});on('[data-k]',e=>{st[e.dataset.k]=e.dataset.v;re()});$('#m').onchange=e=>{st.msg=e.target.value;re()};
+on('#e',()=>{st.i=pick;st.sp=st.f[pick].sp;st.col=st.f[pick].col;go('wish')});on('#n',()=>go('done'))}
+if(p=='done'){app.innerHTML=`<h2>Your wishes have bloomed</h2>${bouquet()}<p>12 wishes, carefully gathered.</p><p>May every little wish find its way to bloom. May the coming year bring you moments worth remembering, opportunities worth taking, and happiness in unexpected places.</p><h2>Happy New Year 2027</h2><p><label><input type="checkbox" id="t"> Transparent bouquet background</label></p><button class="go" id="d">Save bouquet PNG</button><button class="go" id="q">Save wish poster</button><p id="s" role="status"></p><button id="b">Keep arranging</button><button id="x">Start again</button><p><i>May the things you wish for find the courage to bloom.</i></p>`;
+$('#t').checked=st.clear;$('#t').onchange=e=>{st.clear=e.target.checked;save()};
+on('#b',()=>go('build'));on('#d',()=>exportPNG(false));on('#q',()=>exportPNG(true));
+let sure=0;on('#x',e=>{if(!sure++){e.textContent='Erase all wishes?';return}Object.assign(st,{f:[],i:0,msg:''});go('welcome')})}}
+
+async function exportPNG(poster){const note=$('#s');note.textContent='Preparing your image…';
+try{const src=bouquet(!poster&&st.clear).replace(/class="(petal|words|leaf)"/g,''),img=new Image();
+img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);await img.decode();
+const c=document.createElement('canvas');c.width=2000;c.height=poster?2800:2000;const x=c.getContext('2d');
+if(!poster)x.drawImage(img,0,0,2000,2000);else{x.fillStyle='#F8F5EF';x.fillRect(0,0,2000,2800);x.drawImage(img,250,200,1500,1500);
+x.textAlign='center';const t=(s,X,y,px,col='#814D59')=>{x.font=px+'px Georgia,serif';x.fillStyle=col;x.fillText(s,X,y,880*(X==1000?2:1))};
+t('THE WISHING BOUQUET',1000,150,90);t('12 wishes. 12 flowers. 1 new beginning.',1000,220,40);
+st.f.forEach((f,i)=>{const X=i<6?530:1470,y=1790+(i%6)*130;t(S[f.sp][0],X,y,28);x.font='34px Georgia';let l1='',l2='';f.wish.split(/\s+/).forEach(w=>{if(!l2&&x.measureText(l1+w).width<850)l1+=w+' ';else l2+=w+' '});t(l1,X,y+42,34,'#343331');if(l2)t(l2,X,y+80,34,'#343331')});
+t('May the things you wish for find the courage to bloom.',1000,2620,42);t('Happy New Year 2027',1000,2710,66)}
+const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=poster?'wish-poster-2027.png':'wishing-bouquet-2027.png';
+const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+if(dl)await dl.save({filename:name,data:blob});else if(window.claude)throw 0;else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+note.textContent='Your image is ready.'}catch(e){note.textContent='The image was not saved. Please try again.'}}
+go(st.p&&(st.p!='bloom'||st.f[st.i])?st.p:'welcome');
+</script></body></html>
